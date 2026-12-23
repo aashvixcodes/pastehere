@@ -1,0 +1,6 @@
+CREATE TABLE exchange (
+ code TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL,
+ ownerKey TEXT NOT NULL, peer TEXT, peerKey TEXT, offer TEXT, answer TEXT,
+ readyA INTEGER DEFAULT 0, readyB INTEGER DEFAULT 0, mode TEXT DEFAULT 'pending',
+ seqA INTEGER DEFAULT 0, seqB INTEGER DEFAULT 0, dataA TEXT, dataB TEXT
+);

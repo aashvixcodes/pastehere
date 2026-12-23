@@ -1,0 +1,9 @@
+{
+  "name": "pastehere",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2025-06-01",
+  "build": { "command": "npm run build" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "pastehere", "database_id": "REPLACE_WITH_DATABASE_ID", "migrations_dir": "drizzle" }
+  ]
+}

@@ -1,0 +1,9 @@
+dist/
+*.sqlite*
+*.png
+node_modules/
+
+wrangler.json
+.wrangler/
+.env*
+.dev.vars*

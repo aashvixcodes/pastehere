@@ -1,0 +1,42 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+const b=await chromium.launch({channel:'chrome',headless:true})
+try{
+const a=await b.newPage({viewport:{width:1360,height:850}}),p=await b.newPage({viewport:{width:390,height:844}})
+for(const page of [a,p]){
+page.on('pageerror',e=>console.log('error',e.message))
+page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,180))})
+page.setDefaultTimeout(65000)}
+let base=process.env.BASE_URL||'http://127.0.0.1:3250/'
+if(process.env.BLOCK_DIRECT)for(const page of [a,p])await page.addInitScript(()=>{window.RTCPeerConnection=undefined})
+await a.goto(base)
+await a.waitForSelector('#qr svg')
+await a.screenshot({path:'desktop.png'})
+const code=(await a.innerText('#number')).replace(' ','')
+await p.goto(base)
+await p.waitForSelector('#qr svg')
+await p.screenshot({path:'phone.png',fullPage:true})
+await a.click('#textTab');await a.fill('#message','Hi 📦 नमस्ते');await a.click('#sendText')
+if(process.env.QR)await p.goto(base+'#'+code).then(()=>p.reload())
+else{await p.click('#enterBtn');await p.fill('#input',code);await p.click('#codeForm button.blue')}
+await a.waitForSelector('#compare')
+assert.equal(await p.innerText('#pin'),await a.innerText('#compare'))
+await a.click('#accept')
+for(const page of [a,p])page.on('response',async r=>{if(!r.ok())console.log(r.status())})
+await a.waitForTimeout(7800)
+for(const page of [a,p])console.log(await page.innerText('#peer'),await page.evaluate(()=>[pc?.connectionState,pc?.iceConnectionState,channel?.readyState]))
+await p.waitForSelector('#items pre')
+if(process.env.BLOCK_DIRECT)assert.match(await p.innerText('#pairStatus'),/Encrypted relay/)
+else if(!process.env.BASE_URL)assert.match(await p.innerText('#pairStatus'),/Direct connection/)
+assert.equal(await p.innerText('pre'),'Hi 📦 नमस्ते')
+const data=Buffer.alloc(2109911,33)
+await p.setInputFiles('#picker',{buffer:data,name:'example.bin',mimeType:'application/octet-stream'})
+let file=a.waitForEvent('download')
+await a.getByText('Save',{exact:true}).click()
+assert.deepEqual(require('fs').readFileSync(await (await file).path()),data)
+await a.setInputFiles('#picker','phone.png')
+await p.waitForSelector('#items img')
+console.log('PASS: two contexts, matching PIN, queued Unicode text, exact binary download, image preview')
+}finally{await b.close()}
+})()
